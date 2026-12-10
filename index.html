@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Алыкул Осмонов: Тереңдетилген викторина • Литературоведческий уровень</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap');
+
+    :root {
+      --bg-deep: #091322;
+      --bg-mid: #10233d;
+      --parchment: #f6efe2;
+      --saffron: #e59a24;
+      --terracotta: #c85a32;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(229, 154, 36, 0.14), transparent 36%),
+        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.12), transparent 40%),
+        linear-gradient(155deg, var(--bg-deep) 0%, var(--bg-mid) 52%, #172e4c 100%);
+      min-height: 100vh;
+      color: var(--parchment);
+    }
+
+    .font-serif-poetic {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    .kyrgyz-lattice {
+      background-image:
+        linear-gradient(45deg, rgba(229, 154, 36, 0.045) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(229, 154, 36, 0.045) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(229, 154, 36, 0.045) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(229, 154, 36, 0.045) 75%);
+      background-size: 28px 28px;
+      background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+    }
+
+    .literary-card {
+      background: rgba(11, 23, 41, 0.88);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(246, 239, 226, 0.14);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .choice-btn {
+      transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: rgba(229, 154, 36, 0.85);
+      background: rgba(229, 154, 36, 0.1);
+    }
+
+    .reveal-anim {
+      animation: revealUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes revealUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body class="kyrgyz-lattice py-7 px-4 sm:px-6">
+  <main id="app" class="max-w-4xl mx-auto"></main>
+
+  <script>
+    /**
+     * Темы викторины:
+     * - biography: Ранние публикации и биографические детали
+     * - poetics: Смысл и поэтика знаковых стихотворений
+     * - translation: Переводческое мастерство и мировая классика
+     * - lexicon: Кыргызская лексика, образы и реалии в стихах Осмонова
+     */
+    const TOPICS = {
+      all: {
+        id: "all",
+        label: "Все темы",
+        kyrgyz: "Бардык темалар",
+        desc: "Полный академический маршрут по биографии, поэтике, переводам и лексике"
+      },
+      biography: {
+        id: "biography",
+        label: "Биографии и даты",
+        kyrgyz: "Өмүр баян жана тарых",
+        desc: "Ранние публикации, учебные и редакционные вехи, награды и признание"
+      },
+      poetics: {
+        id: "poetics",
+        label: "Поэзия и смыслы",
+        kyrgyz: "Поэтика жана маани",
+        desc: "Ключевые мотивы, образы и художественные решения в стихах поэта"
+      },
+      translation: {
+        id: "translation",
+        label: "Переводы и язык",
+        kyrgyz: "Котормо жана кыргыз тили",
+        desc: "Мировая классика в кыргызском слове и тонкости поэтической лексики"
+      }
+    };
+
+    const QUESTION_BANK = [
+      {
+        id: "q1",
+        topic: "biography",
+        topicLabel: "Биографии и даты • Өмүр баян",
+        kyrgyzFocus: "«Кызыл жүк» • «Сабаттуу бол» (1930)",
+        question: "В сентябре 1930 года состоялось первое печатное выступление пятнадцатилетнего Алыкула Осмонова. Какое стихотворение и в какой газете было опубликовано в этот период?",
+        options: [
+          "Стихотворение «Кызыл жүк» в газете «Сабаттуу бол»",
+          "Стихотворение «Ата Журт» в газете «Ленинчил жаш»",
+          "Поэма «Чолпонстан» в журнале «Чабуул»",
+          "Стихотворение «Өмүргө» в альманахе «Ала-Тоо»"
+        ],
+        correct: 0,
+        hint: "Слово «сабаттуу» означает «грамотный», а название первого напечатанного стихотворения связано с красным обозом/грузом.",
+        explanation: "В сентябре 1930 года в газете «Сабаттуу бол» впервые появилось стихотворение «Кызыл жүк», открывшее печатную биографию Осмонова. Позднее он учился во Фрунзенском педагогическом техникуме (1928–1933), работал в редакциях «Чабуул» и «Ленинчил жаш», в 1938 году вступил в Союз писателей СССР, а в 1967 году ему посмертно была присуждена первая премия Ленинского комсомола Киргизской ССР."
+      },
+      {
+        id: "q2",
+        topic: "biography",
+        topicLabel: "Биографии и даты • Өмүр баян",
+        kyrgyzFocus: "Токмок • 1928–1933 • 1938 • 1967",
+        question: "Какая хронологическая и биографическая связка точно отражает жизненный и посмертный путь Алыкула Осмонова?",
+        options: [
+          "Воспитание в детдомах (включая Токмокский), учёба во Фрунзенском педтехникуме (1928–1933), вступление в СП СССР (1938) и первая премия Ленинского комсомола Киргизской ССР посмертно (1967)",
+          "Окончание Московского литературного института в 1931 году, работа военным корреспондентом на Закавказском фронте и Государственная премия СССР при жизни (1949)",
+          "Рождение в Токмоке, учёба в Ошском педтехникуме (1930–1935), вступление в СП СССР (1946) и премия имени Токтогула в 1950 году",
+          "Воспитание в семье ремесленника в Каптал-Арыке, отказ от редакторской работы в 1930-е годы и первая республиканская премия в 1955 году"
+        ],
+        correct: 0,
+        hint: "Рано осиротев, поэт воспитывался в детских домах (в том числе в Токмаке), затем учился во Фрунзе до начала 1930-х годов.",
+        explanation: "Оставшись без родителей в раннем детстве, Осмонов воспитывался в детских домах (включая Токмокский), в 1928–1933 годах обучался во Фрунзенском педагогическом техникуме, в 1938 году стал членом Союза писателей СССР, а в 1967 году был посмертно удостоен первой премии Ленинского комсомола республики."
+      },
+      {
+        id: "q3",
+        topic: "poetics",
+        topicLabel: "Поэзия и смыслы • «Ата Журт»",
+        kyrgyzFocus: "«Сур булут» • «Сен ооруба, мен ооруюн»",
+        question: "В стихотворении «Ата Журт» (1948) возникает образ «сур булут» («Көпкө турбас, мобул турган сур булут»). Каков его смысловой и эмоциональный оттенок в контексте лирики поэта?",
+        options: [
+          "Тревожное предчувствие невзгод и холода, но при этом вера в их преходящесть и готовность лирического героя взять боль Родины на себя",
+          "Праздничная идиллия весеннего полдня без какой-либо внутренней тревоги и драматизма",
+          "Символ вечной застывшей пустыни, где невозможны перемены погоды и человеческой судьбы",
+          "Чисто географическое описание облачности над Чуйской долиной без этического наполнения"
+        ],
+        correct: 0,
+        hint: "«Сур» передаёт серовато-свинцовый, тревожный оттенок, а «көпкө турбас» указывает на то, что туча не вечна.",
+        explanation: "В «Ата Журт» (1948) образ «сур булут» (серая, тяжёлая туча) соединяется с тревогой за судьбу родной земли («Жел тийбесин абайла, / Көпкө турбас, мобул турган сур булут»). Напряжение усиливается формулой самоотдачи: «Бүт дартыңды өз мойнума алайын, / Сен ооруба, мен ооруюн, Ата Журт!» (возьму всю твою боль на себя, не болей ты, пусть заболею я)."
+      },
+      {
+        id: "q4",
+        topic: "poetics",
+        topicLabel: "Поэзия и смыслы • «Өмүргө»",
+        kyrgyzFocus: "«Алдыбызда өмүр турат түгөнгүс»",
+        question: "Чем примечательна философская позиция стихотворения «Өмүргө» («К жизни»), написанного поэтом в зрелый период тяжёлой болезни (1946)?",
+        options: [
+          "Жизнь утверждается как вечно обновляющееся начало («дайым жапжаш нерсе экен»), а подлинное бессмертие связывается с памятью поколений и живым народом",
+          "Поэт приходит к выводу, что личное творчество полностью заменяет народную память и историю",
+          "Стихотворение строится на безоговорочном отчаянии и отказе от диалога с будущими поколениями",
+          "В тексте полностью отсутствует противопоставление мимолётного мгновения и долговечности памяти"
+        ],
+        correct: 0,
+        hint: "Обратите внимание на мотив «жаш муундар» (молодые поколения) и «өлбөй турган эл» (неумирающий народ).",
+        explanation: "В «Өмүргө» (1946) Осмонов противопоставляет физическую хрупкость и болезнь жажде бытия и преемственности: жизнь предстаёт вечно юной («дайым жапжаш нерсе экен»), а смысл оставленного следа — в памяти грядущих поколений и несокрушимости народа."
+      },
+      {
+        id: "q5",
+        topic: "poetics",
+        topicLabel: "Поэзия и смыслы • 1944 • Түп",
+        kyrgyzFocus: "«Түп» • «Канымгүл» (1944)",
+        question: "Что характерно для стихотворения «Канымгүл» (1944), связанного с поездкой в Түп / Тюп?",
+        options: [
+          "Сочетание живого, почти портретного и бытового наблюдения с лирической интонацией военного времени и прииссыккульских реалий",
+          "Историческая драма в стихах о событиях XIX века, написанная в форме древнего эпоса без лирического «я»",
+          "Перевод грузинской баллады XII века, включённый в цикл «Чолпонстан»",
+          "Сатирическая басня о жизни столичных чиновников в 1920-е годы"
+        ],
+        correct: 0,
+        hint: "Вспомните конкретику прииссыккульского края (Түп) и то, как Осмонов умел превращать живой образ человека в запоминающийся лирический портрет.",
+        explanation: "В «Канымгүл» (1944), написанном в связи с пребыванием в районе Түпа, поэт соединяет конкретную жизненную зарисовку и выразительный женский образ с характерной для его зрелой лирики музыкальностью и точностью деталей."
+      },
+      {
+        id: "q6",
+        topic: "poetics",
+        topicLabel: "Поэзия и смыслы • Мотивы прощания",
+        kyrgyzFocus: "«Эстелик» • Уход молодости",
+        question: "Какой художественный смысл приобретает мотив прощания с молодостью и обращения к памяти / «эстелик» в поздней лирике Осмонова?",
+        options: [
+          "Прощание с юностью обостряет ценность каждого прожитого дня и превращает слово и память в форму духовного сопротивления уходу времени",
+          "Мотив молодости используется исключительно для описания смены времён года без философского подтекста",
+          "Поэт утверждает, что после тридцати лет поэтическое слово утрачивает всякую связь с прошлым",
+          "В этих стихах полностью исчезает образное осмысление времени и памяти"
+        ],
+        correct: 0,
+        hint: "Подумайте о биографическом контексте: поэт ушёл из жизни в 35 лет, остро ощущая быстротечность «мезгил» (времени).",
+        explanation: "Остро ощущая бег «мезгил» (времени) и недуг, Осмонов осмысляет уход молодости и образы памяти («эстелик») не как пассивную капитуляцию, а как обострённое чувство полноты жизни, достоинства и ценности оставляемого слова."
+      },
+      {
+        id: "q7",
+        topic: "translation",
+        topicLabel: "Переводы и язык • Руставели",
+        kyrgyzFocus: "«Жолборс терисин жамынган баатыр»",
+        question: "Какое место в творческом наследии Алыкула Осмонова занимает перевод поэмы Шота Руставели «Витязь в тигровой шкуре» («Жолборс терисин жамынган баатыр»)?",
+        options: [
+          "Это монументальная переводческая работа, выдержавшая шесть переизданий и ставшая одним из высших достижений кыргызского художественного перевода",
+          "Это ранний прозаический пересказ для детей, написанный в 1929 году и более не переиздававшийся",
+          "Это вольное переложение сюжета на русский язык для театральной сцены",
+          "Это незавершённый черновой фрагмент из пяти строф, найденный в архиве в 1980-е годы"
+        ],
+        correct: 0,
+        hint: "Вспомните о шести переизданиях этого перевода и о том, насколько высоко ценится его поэтическая форма в кыргызской культуре.",
+        explanation: "Перевод поэмы Шота Руставели «Жолборс терисин жамынган баатыр» («Витязь в тигровой шкуре») выдержал шесть переизданий и вошёл в золотой фонд кыргызской переводческой культуры благодаря сохранению высокой поэтической энергии и образности."
+      },
+      {
+        id: "q8",
+        topic: "translation",
+        topicLabel: "Переводы и язык • Мировая классика",
+        kyrgyzFocus: "Пушкин • Шекспир • Крылов",
+        question: "Какие произведения мировой и русской классики были переведены Алыкулом Осмоновым на кыргызский язык?",
+        options: [
+          "«Евгений Онегин» А. С. Пушкина, пьесы У. Шекспира («Отелло», «Двенадцатая ночь») и басни И. А. Крылова",
+          "«Божественная комедия» Данте, романы Ч. Диккенса и сонеты Петрарки в полном собрании",
+          "«Фауст» И. В. Гёте, «Дон Кихот» М. де Сервантеса и «Илиада» Гомера",
+          "Только сказки братьев Гримм и новеллы Ги де Мопассана"
+        ],
+        correct: 0,
+        hint: "В числе переведённых им авторов — роман в стихах Пушкина, трагедия и комедия Шекспира, а также басенная классика.",
+        explanation: "Помимо Руставели, Осмонов перевёл на кыргызский язык «Евгения Онегина» А. С. Пушкина, пьесы У. Шекспира «Отелло» и «Двенадцатая ночь», а также басни И. А. Крылова, расширив жанровые и стилистические ресурсы кыргызского литературного языка."
+      },
+      {
+        id: "q9",
+        topic: "translation",
+        topicLabel: "Переводы и язык • Зарубежные издания",
+        kyrgyzFocus: "Котормо • Японский альманах • Дүйнө",
+        question: "Что известно о переводах самих произведений Алыкула Осмонова на другие языки и их международном бытовании?",
+        options: [
+          "Его стихи переводились на русский, казахский, эстонский и другие языки, а также включались в зарубежные антологии, включая японский альманах «Поэты мира»",
+          "При жизни и после смерти его стихи переводились исключительно на латынь и не выходили за пределы Чуйской области",
+          "Переводы его стихов на иностранные языки начали появляться только в XXI веке и не издавались в XX веке",
+          "Он запрещал переводить свои стихи на русский и тюркские языки"
+        ],
+        correct: 0,
+        hint: "Осмонов был не только переводчиком на кыргызский, но и поэтом, чьи тексты выходили в переводах на другие языки, включая японскую антологию.",
+        explanation: "Творчество Осмонова выходило в переводах на русский, казахский, эстонский и другие языки, а его произведения также вошли в зарубежные издания, в том числе в японский альманах «Поэты мира», подтверждая универсальность его лирики."
+      },
+      {
+        id: "q10",
+        topic: "translation",
+        topicLabel: "Переводы и язык • Лексика «Ата Журт»",
+        kyrgyzFocus: "«Наалат» • «Азап» • «Дарт»",
+        question: "В стихотворении «Ата Журт» встречается слово «наалат» («Наалат келип ат тизгинин шарт буруп…»). Какое значение оно несёт в этом контексте?",
+        options: [
+          "Проклятие / злая напасть, беда, способная резко повернуть коня («ат тизгинин шарт буруп»)",
+          "Утренний ветер с озера, приносящий прохладу пастухам",
+          "Праздничный наряд невесты на осеннем тое",
+          "Горная тропа высоко над ледником"
+        ],
+        correct: 0,
+        hint: "Слово связано с резким, злым поворотом судьбы и бедой, от которой поэт пытается уберечь Отчизну.",
+        explanation: "В кыргызском языке «наалат» означает проклятие / злую напасть. В строке «Наалат келип ат тизгинин шарт буруп…» оно усиливает тревогу ночи и образ внезапного, злого поворота, от которого лирический герой готов заслонить «Ата Журт»."
+      },
+      {
+        id: "q11",
+        topic: "translation",
+        topicLabel: "Переводы и язык • Точность слов",
+        kyrgyzFocus: "«Түгөнгүс» • «Кашка суу» • «Буудан»",
+        question: "Соотнесите три кыргызских слова — «түгөнгүс», «кашка суу» и «буудан» — с их точными значениями в поэтическом словаре Осмонова:",
+        options: [
+          "«Түгөнгүс» — неиссякаемый / неистощимый; «кашка суу» — прозрачная, чистая проточная вода; «буудан» — скакун / резвый конь",
+          "«Түгөнгүс» — утренний туман; «кашка суу» — солёное озеро; «буудан» — пастуший посох",
+          "«Түгөнгүс» — зимний мороз; «кашка суу» — песчаный берег; «буудан» — старый дом",
+          "«Түгөнгүс» — вечерняя звезда; «кашка суу» — горный перевал; «буудан» — песня акына"
+        ],
+        correct: 0,
+        hint: "«Түгөнгүс» образовано от глагола «түгөнүү» (иссякать/заканчиваться) с отрицательной формой.",
+        explanation: "«Түгөнгүс» означает неиссякаемый, неистощимый (например, о жизни или запасе сил); «кашка суу» — чистая, прозрачная вода (в том числе название горного селения и реки); «буудан» — добрый, резвый конь / скакун."
+      },
+      {
+        id: "q12",
+        topic: "translation",
+        topicLabel: "Переводы и язык • Тонкости смысла",
+        kyrgyzFocus: "«Сабаттуу» • «Сары» / «Сур» • «Өмүр»",
+        question: "В чём состоит смысловое различие между кыргызскими словами «өмүр» и «мезгил», которые так часто встречаются в размышлениях Алыкула Осмонова?",
+        options: [
+          "«Өмүр» — это жизнь, прожитый или предстоящий жизненный путь человека, а «мезгил» — время, эпоха, пора или сезон",
+          "«Өмүр» означает только календарный год, а «мезгил» — исключительно человеческое сердце",
+          "Оба слова являются полными синонимами слова «стихотворение» («ыр»)",
+          "«Мезгил» означает «родина», а «өмүр» — «стихотворный размер»"
+        ],
+        correct: 0,
+        hint: "«Өмүр» связано с самой жизнью и судьбой человека, а «мезгил» — с течением времени и эпохой.",
+        explanation: "«Өмүр» — это жизнь как бытие человека («Өмүргө» — «К жизни»), тогда как «мезгил» — время, пора, эпоха. В лирике Осмонова диалог «өмүр» и «мезгил» раскрывает напряжение между личной судьбой и ходом истории."
+      }
+    ];
+
+    const GLOSSARY = [
+      { ky: "Ата Журт", ru: "Отчизна, родная земля", note: "Стихотворение 1948 г. и высшая ценность в лирике поэта" },
+      { ky: "Сур булут", ru: "Серая, тревожная туча", note: "Образ из «Ата Журт» (1948)" },
+      { ky: "Наалат", ru: "Проклятие, злая напасть", note: "Тревожный образ внезапной беды" },
+      { ky: "Өмүр", ru: "Жизнь, жизненный путь", note: "Ключевое слово стихотворения «Өмүргө» (1946)" },
+      { ky: "Мезгил", ru: "Время, эпоха, пора", note: "Сквозной философский мотив зрелой лирики" },
+      { ky: "Түгөнгүс", ru: "Неиссякаемый, неистощимый", note: "О жизненной силе и полноте бытия" },
+      { ky: "Кашка суу", ru: "Прозрачная проточная вода", note: "Чистый поток / топоним" },
+      { ky: "Буудан", ru: "Скакун, резвый конь", note: "Традиционный образ стремительного движения" },
+      { ky: "Сабаттуу", ru: "Грамотный, просвещённый", note: "Отсылает к газете «Сабаттуу бол» (1930)" },
+      { ky: "Котормо", ru: "Перевод", note: "Руставели, Пушкин, Шекспир, Крылов" }
+    ];
+
+    let state = {
+      screen: "start", // start | quiz | result
+      selectedTopic: "all",
+      sessionQuestions: [],
+      currentIndex: 0,
+      score: 0,
+      selectedOption: null,
+      hintUsed: false,
+      showExplanation: false,
+      history: [],
+      showGlossaryModal: false,
+      shuffleSeedCounter: 0
+    };
+
+    /**
+     * Алгоритм Фишера — Йетса (Fisher-Yates) для несмещённого перемешивания массива.
+     * Создаёт новый массив, не мутируя исходные данные.
+     */
+    function shuffleArray(items) {
+      const arr = [...items];
+      for (let i = arr.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    /**
+     * Подготавливает пул вопросов для выбранной темы:
+     * перемешивает сами вопросы и перемешивает варианты ответа в каждом вопросе,
+     * сохраняя актуальный индекс правильного ответа (correctIndex).
+     */
+    function buildShuffledSession(topicId) {
+      const basePool = topicId === "all"
+        ? [...QUESTION_BANK]
+        : QUESTION_BANK.filter((q) => q.topic === topicId);
+
+      const shuffledQuestions = shuffleArray(basePool).map((q) => {
+        const indexedOptions = q.options.map((text, originalIndex) => ({
+          text,
+          isCorrect: originalIndex === q.correct
+        }));
+        const shuffledOptions = shuffleArray(indexedOptions);
+        const newCorrectIndex = shuffledOptions.findIndex((item) => item.isCorrect);
+
+        return {
+          ...q,
+          options: shuffledOptions.map((item) => item.text),
+          correct: newCorrectIndex
+        };
+      });
+
+      return shuffledQuestions;
+    }
+
+    function getQuestionsForTopic(topicId) {
+      if (topicId === "all") return [...QUESTION_BANK];
+      return QUESTION_BANK.filter((q) => q.topic === topicId);
+    }
+
+    function selectTopic(topicId) {
+      state.selectedTopic = topicId;
+      state.shuffleSeedCounter += 1;
+      render();
+    }
+
+    function toggleGlossaryModal() {
+      state.showGlossaryModal = !state.showGlossaryModal;
+      render();
+    }
+
+    function startQuiz() {
+      state.sessionQuestions = buildShuffledSession(state.selectedTopic);
+      state.screen = "quiz";
+      state.currentIndex = 0;
+      state.score = 0;
+      state.selectedOption = null;
+      state.hintUsed = false;
+      state.showExplanation = false;
+      state.history = [];
+      state.showGlossaryModal = false;
+      state.shuffleSeedCounter += 1;
+      render();
+    }
+
+    /**
+     * Ручное перемешивание текущей сессии с начала:
+     * заново тасует вопросы и варианты ответа для выбранной темы.
+     */
+    function reshuffleNow() {
+      startQuiz();
+    }
+
+    function useHint() {
+      if (state.hintUsed || state.showExplanation) return;
+      state.hintUsed = true;
+      render();
+    }
+
+    function answerQuestion(idx) {
+      if (state.showExplanation) return;
+      const q = state.sessionQuestions[state.currentIndex];
+      const isCorrect = idx === q.correct;
+      const pointsEarned = isCorrect ? (state.hintUsed ? 0.5 : 1) : 0;
+
+      state.selectedOption = idx;
+      state.showExplanation = true;
+      state.score = Number((state.score + pointsEarned).toFixed(1));
+
+      state.history.push({
+        id: q.id,
+        topic: q.topic,
+        topicLabel: q.topicLabel,
+        kyrgyzFocus: q.kyrgyzFocus,
+        question: q.question,
+        chosenText: q.options[idx],
+        correctText: q.options[q.correct],
+        isCorrect,
+        hintUsed: state.hintUsed,
+        pointsEarned
+      });
+
+      render();
+    }
+
+    function nextStep() {
+      if (state.currentIndex + 1 < state.sessionQuestions.length) {
+        state.currentIndex += 1;
+        state.selectedOption = null;
+        state.hintUsed = false;
+        state.showExplanation = false;
+        render();
+      } else {
+        state.screen = "result";
+        render();
+      }
+    }
+
+    function goHome() {
+      state.screen = "start";
+      state.showGlossaryModal = false;
+      render();
+    }
+
+    function formatScore(val) {
+      return Number.isInteger(val) ? String(val) : val.toFixed(1);
+    }
+
+    function renderGlossaryOverlay() {
+      if (!state.showGlossaryModal) return "";
+      return `
+        <div class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="toggleGlossaryModal()">
+          <div class="literary-card max-w-3xl w-full max-h-[85vh] overflow-y-auto rounded-3xl p-6 sm:p-8 reveal-anim" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between gap-4 mb-5">
+              <div>
+                <div class="text-xs uppercase tracking-widest text-amber-400 font-semibold">Сөздүк • Термины и образы</div>
+                <h2 class="font-serif-poetic text-2xl sm:text-3xl font-bold text-white mt-1">Словарь к викторине</h2>
+              </div>
+              <button onclick="toggleGlossaryModal()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-medium text-amber-200 cursor-pointer">
+                Закрыть ✕
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${GLOSSARY.map((item) => `
+                <div class="p-4 rounded-2xl bg-white/[0.04] border border-amber-400/15">
+                  <div class="flex items-baseline justify-between gap-2">
+                    <span class="font-serif-poetic text-lg font-bold text-amber-300">${item.ky}</span>
+                    <span class="text-sm font-semibold text-sky-200">${item.ru}</span>
+                  </div>
+                  <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">${item.note}</p>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStartScreen() {
+      const currentPoolCount = getQuestionsForTopic(state.selectedTopic).length;
+
+      return `
+        <section class="literary-card rounded-3xl p-6 sm:p-10 reveal-anim">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-amber-400/15 text-amber-300 border border-amber-400/35">
+              Уровень: Академический / Литературоведческий
+            </span>
+            <div class="flex items-center gap-3">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-400/10 text-emerald-300 border border-emerald-400/25">
+                Режим: Перемешивание вкл. (Фишер — Йетс)
+              </span>
+              <button onclick="toggleGlossaryModal()" class="text-xs sm:text-sm font-medium text-sky-300 hover:text-amber-300 underline underline-offset-4 cursor-pointer">
+                Кыргызский словарь (Сөздүк)
+              </button>
+            </div>
+          </div>
+
+          <h1 class="font-serif-poetic text-3xl sm:text-5xl font-bold text-white leading-tight mb-4">
+            Алыкул Осмонов: <span class="text-amber-400">Тереңдетилген викторина</span>
+          </h1>
+          <p class="text-slate-200/90 text-base sm:text-lg leading-relaxed mb-7 max-w-3xl">
+            Углублённая игра-викторина по биографии, поэтике, переводческому наследию и кыргызскому слову в творчестве Алыкула Осмонова. Вопросы опираются на конкретные факты, тексты, переводы и смысловые оттенки кыргызской лексики.
+          </p>
+
+          <div class="mb-7">
+            <div class="text-xs uppercase tracking-widest text-amber-300/90 font-semibold mb-3">
+              Выберите маршрут / тему (Теманы тандаңыз)
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${Object.values(TOPICS).map((t) => {
+                const active = state.selectedTopic === t.id;
+                const count = getQuestionsForTopic(t.id).length;
+                return `
+                  <button
+                    onclick="selectTopic('${t.id}')"
+                    class="choice-btn text-left p-4 rounded-2xl border cursor-pointer ${
+                      active
+                        ? "bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/70"
+                        : "bg-white/[0.03] border-white/15"
+                    }"
+                  >
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <span class="font-bold text-sm sm:text-base text-white">${t.label}</span>
+                      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-amber-300">${count} вопр.</span>
+                    </div>
+                    <div class="text-xs text-amber-200/80 font-medium mb-1">${t.kyrgyz}</div>
+                    <p class="text-xs text-slate-300/85 leading-relaxed">${t.desc}</p>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-8 text-xs sm:text-sm">
+            <div class="p-4 rounded-2xl bg-white/[0.04] border border-white/10">
+              <div class="font-bold text-amber-300 mb-1">Точный ответ: +1 балл</div>
+              <div class="text-slate-300">Без подсказки вы получаете полный балл за вопрос</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-white/[0.04] border border-white/10">
+              <div class="font-bold text-sky-300 mb-1">Подсказка поэта: −0.5 балла</div>
+              <div class="text-slate-300">Если верный ответ засчитан после подсказки, начисляется 0.5 балла</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-white/[0.04] border border-white/10">
+              <div class="font-bold text-amber-300 mb-1">Разбор после хода</div>
+              <div class="text-slate-300">Литературоведческий и языковой комментарий к каждому вопросу</div>
+            </div>
+          </div>
+
+          <button onclick="startQuiz()" class="w-full py-4 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-base sm:text-lg shadow-lg shadow-amber-500/20 transition cursor-pointer">
+            Начать викторину (${currentPoolCount} ${currentPoolCount === 1 ? "вопрос" : currentPoolCount < 5 ? "вопроса" : "вопросов"}) →
+          </button>
+        </section>
+      `;
+    }
+
+    function renderQuizScreen() {
+      const q = state.sessionQuestions[state.currentIndex];
+      const total = state.sessionQuestions.length;
+      const progress = ((state.currentIndex + (state.showExplanation ? 1 : 0)) / total) * 100;
+
+      return `
+        <section class="literary-card rounded-3xl p-6 sm:p-9 reveal-anim">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <span class="text-xs sm:text-sm font-semibold text-amber-300">
+              Вопрос ${state.currentIndex + 1} из ${total}
+            </span>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-1 text-xs font-medium text-emerald-300 bg-emerald-400/10 border border-emerald-400/25 px-2.5 py-1 rounded-full">
+                Перемешано • #${state.shuffleSeedCounter}
+              </span>
+              <span class="text-xs sm:text-sm font-semibold text-sky-200 bg-sky-400/10 border border-sky-400/25 px-3 py-1 rounded-full">
+                Баллы: ${formatScore(state.score)}
+              </span>
+              <button
+                onclick="reshuffleNow()"
+                title="Перемешать вопросы и варианты ответа заново"
+                class="text-xs font-semibold text-amber-200 hover:text-amber-300 bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/30 px-2.5 py-1 rounded-full transition cursor-pointer"
+              >
+                Перемешать заново ↻
+              </button>
+              <button onclick="toggleGlossaryModal()" class="text-xs font-medium text-amber-300 hover:underline px-2 py-1 cursor-pointer">
+                Сөздүк
+              </button>
+            </div>
+          </div>
+
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-6">
+            <div class="h-full bg-gradient-to-r from-amber-400 via-amber-300 to-sky-400 transition-all duration-300" style="width: ${progress}%"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs uppercase tracking-wider text-slate-300 font-semibold">${q.topicLabel}</span>
+            <span class="text-xs font-medium text-amber-200 bg-amber-400/10 border border-amber-400/20 px-3 py-1 rounded-lg">
+              ${q.kyrgyzFocus}
+            </span>
+          </div>
+
+          <h2 class="font-serif-poetic text-xl sm:text-2xl font-semibold text-white leading-snug mb-5">
+            ${q.question}
+          </h2>
+
+          ${!state.showExplanation ? `
+            <div class="mb-5">
+              ${!state.hintUsed ? `
+                <button onclick="useHint()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sky-400/10 hover:bg-sky-400/20 text-sky-200 border border-sky-400/30 transition cursor-pointer">
+                  <span>Подсказка (сөздүк / подсказка поэта)</span>
+                  <span class="text-amber-300 font-semibold">−0.5 балла при верном ответе</span>
+                </button>
+              ` : `
+                <div class="p-3.5 sm:p-4 rounded-2xl bg-amber-400/10 border border-amber-400/35 text-xs sm:text-sm text-amber-100 leading-relaxed reveal-anim">
+                  <span class="font-bold text-amber-300 uppercase tracking-wider text-xs block mb-1">
+                    Подсказка активирована (штраф −0.5 балла при верном ответе)
+                  </span>
+                  ${q.hint}
+                </div>
+              `}
+            </div>
+          ` : ""}
+
+          <div class="space-y-3 mb-6">
+            ${q.options.map((opt, idx) => {
+              let cls = "bg-slate-900/65 border-white/15 text-slate-100";
+              let marker = String.fromCharCode(65 + idx);
+
+              if (state.showExplanation) {
+                if (idx === q.correct) {
+                  cls = "bg-emerald-500/20 border-emerald-400 text-white ring-1 ring-emerald-400";
+                  marker = "✓";
+                } else if (idx === state.selectedOption && idx !== q.correct) {
+                  cls = "bg-rose-500/20 border-rose-400 text-rose-100";
+                  marker = "✕";
+                } else {
+                  cls = "bg-slate-900/35 border-white/10 text-slate-400 opacity-70";
+                }
+              }
+
+              return `
+                <button
+                  onclick="answerQuestion(${idx})"
+                  ${state.showExplanation ? "disabled" : ""}
+                  class="choice-btn w-full text-left p-4 rounded-2xl border ${cls} flex items-start sm:items-center gap-3.5 ${state.showExplanation ? "cursor-default" : "cursor-pointer"}"
+                >
+                  <span class="w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 mt-0.5 sm:mt-0 ${
+                    state.showExplanation && idx === q.correct
+                      ? "bg-emerald-400 text-slate-950"
+                      : state.showExplanation && idx === state.selectedOption && idx !== q.correct
+                      ? "bg-rose-400 text-slate-950"
+                      : "bg-white/10 text-amber-300"
+                  }">
+                    ${marker}
+                  </span>
+                  <span class="text-sm sm:text-base leading-relaxed">${opt}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+
+          ${state.showExplanation ? `
+            <div class="p-4 sm:p-6 rounded-2xl bg-sky-950/55 border border-sky-400/30 mb-6 reveal-anim">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider ${
+                  state.selectedOption === q.correct ? "text-emerald-300" : "text-amber-300"
+                }">
+                  ${
+                    state.selectedOption === q.correct
+                      ? `Туура! • Верно (+${formatScore(state.hintUsed ? 0.5 : 1)} балла)`
+                      : "Разбор вопроса • Түшүндүрмө"
+                  }
+                </span>
+                <span class="text-xs text-slate-300">${q.kyrgyzFocus}</span>
+              </div>
+              <p class="text-sm sm:text-base text-slate-100/95 leading-relaxed">
+                ${q.explanation}
+              </p>
+            </div>
+
+            <button onclick="nextStep()" class="w-full py-3.5 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-base transition cursor-pointer">
+              ${state.currentIndex + 1 < total ? "Следующий вопрос →" : "Показать итоги и разбор тем →"}
+            </button>
+          ` : `
+            <div class="flex items-center justify-between text-xs text-slate-400 pt-1">
+              <span>Выберите один из четырёх вариантов</span>
+              <button onclick="goHome()" class="hover:text-slate-200 underline cursor-pointer">Сменить тему</button>
+            </div>
+          `}
+        </section>
+      `;
+    }
+
+    function renderResultScreen() {
+      const total = state.sessionQuestions.length;
+      const pct = total > 0 ? (state.score / total) * 100 : 0;
+
+      let rankTitle = "Аракетке береке • Начальный рубеж";
+      let rankSummary = "Вы прошли сложный маршрут по наследию Алыкула Осмонова. Разбор по темам и словарь помогут закрепить тонкости биографии, поэтики и кыргызской лексики.";
+
+      if (pct >= 85) {
+        rankTitle = "Устат деңгээли • Исследователь-знаток";
+        rankSummary = "Высочайший уровень: вы уверенно ориентируетесь в фактах биографии, поэтических смыслах «Ата Журт» и «Өмүргө», переводческом наследии и оттенках кыргызского слова.";
+      } else if (pct >= 60) {
+        rankTitle = "Терең билим • Уверенный знаток";
+        rankSummary = "Хорошее владение материалом: вы узнаёте ключевые мотивы и лексику поэта, а отдельные промахи легко превратить в точные знания благодаря разбору.";
+      }
+
+      const topicKeys = ["biography", "poetics", "translation"];
+      const breakdown = topicKeys
+        .map((tk) => {
+          const items = state.history.filter((h) => h.topic === tk);
+          if (!items.length) return null;
+          const earned = items.reduce((acc, cur) => acc + cur.pointsEarned, 0);
+          const maxPts = items.length;
+          const ratio = Math.round((earned / maxPts) * 100);
+          const labels = {
+            biography: "Биографии и даты",
+            poetics: "Поэзия и смыслы",
+            translation: "Переводы и язык"
+          };
+          return {
+            key: tk,
+            label: labels[tk],
+            earned,
+            maxPts,
+            ratio
+          };
+        })
+        .filter(Boolean);
+
+      const strengths = breakdown.filter((b) => b.ratio >= 70).map((b) => b.label);
+      const gaps = breakdown.filter((b) => b.ratio < 70).map((b) => b.label);
+
+      return `
+        <section class="literary-card rounded-3xl p-6 sm:p-10 reveal-anim">
+          <div class="text-center mb-8">
+            <span class="inline-block px-3.5 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-amber-400/15 text-amber-300 border border-amber-400/35 mb-3">
+              Жыйынтык • Итоги викторины
+            </span>
+            <h1 class="font-serif-poetic text-3xl sm:text-4xl font-bold text-white mb-2">${rankTitle}</h1>
+            <div class="text-4xl sm:text-5xl font-extrabold text-amber-400 my-3">
+              ${formatScore(state.score)} <span class="text-2xl text-slate-400 font-semibold">/ ${total}</span>
+            </div>
+            <p class="text-slate-200/90 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+              ${rankSummary}
+            </p>
+          </div>
+
+          <div class="mb-8">
+            <h2 class="text-xs uppercase tracking-widest text-amber-300 font-semibold mb-3">
+              Разбор по темам • Сильные и слабые стороны
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+              ${breakdown.map((b) => `
+                <div class="p-4 rounded-2xl bg-white/[0.04] border border-white/10">
+                  <div class="text-xs text-slate-300 mb-1">${b.label}</div>
+                  <div class="text-xl font-bold text-white">${formatScore(b.earned)} / ${b.maxPts}</div>
+                  <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2">
+                    <div class="h-full bg-amber-400" style="width: ${b.ratio}%"></div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+              <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-400/25">
+                <span class="font-bold text-emerald-300 block mb-1">Сильные стороны</span>
+                <span class="text-slate-200">${strengths.length ? strengths.join(", ") : "Вы прошли сложные вопросы и собрали базу для роста"}</span>
+              </div>
+              <div class="p-4 rounded-2xl bg-amber-400/10 border border-amber-400/25">
+                <span class="font-bold text-amber-300 block mb-1">Точки для углубления</span>
+                <span class="text-slate-200">${gaps.length ? gaps.join(", ") : "Все пройденные темы освоены на высоком уровне"}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-8">
+            <h2 class="text-xs uppercase tracking-widest text-sky-300 font-semibold mb-3">
+              Кыскача сөздүк • Мини-глоссарий ключевых слов
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${GLOSSARY.slice(0, 8).map((g) => `
+                <div class="p-3 rounded-xl bg-slate-900/70 border border-white/10 flex items-center justify-between gap-2">
+                  <span class="font-serif-poetic font-bold text-amber-300 text-sm">${g.ky}</span>
+                  <span class="text-xs text-slate-300 text-right">${g.ru}</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="mb-8">
+            <h2 class="text-xs uppercase tracking-widest text-slate-300 font-semibold mb-3">
+              История ответов
+            </h2>
+            <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+              ${state.history.map((item, i) => `
+                <div class="p-3.5 rounded-2xl bg-slate-900/65 border ${
+                  item.isCorrect ? "border-emerald-400/30" : "border-rose-400/30"
+                } flex items-start justify-between gap-3">
+                  <div>
+                    <div class="text-xs text-slate-400">№ ${i + 1} • ${item.kyrgyzFocus}${item.hintUsed ? " • с подсказкой" : ""}</div>
+                    <div class="text-sm font-medium text-white mt-0.5">${item.question}</div>
+                    <div class="text-xs mt-1 ${item.isCorrect ? "text-emerald-300" : "text-rose-300"}">
+                      Ваш ответ: ${item.chosenText}
+                    </div>
+                    ${!item.isCorrect ? `<div class="text-xs text-amber-200/90 mt-0.5">Верно: ${item.correctText}</div>` : ""}
+                  </div>
+                  <span class="text-xs font-bold px-2.5 py-1 rounded-lg shrink-0 ${
+                    item.isCorrect ? "bg-emerald-400/20 text-emerald-300" : "bg-rose-400/20 text-rose-300"
+                  }">
+                    ${item.isCorrect ? `+${formatScore(item.pointsEarned)}` : "0"}
+                  </span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3">
+            <button onclick="startQuiz()" class="flex-1 py-3.5 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-base transition cursor-pointer">
+              Начать заново (перемешать) • Кайра баштоо ↻
+            </button>
+            <button onclick="goHome()" class="py-3.5 px-6 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-semibold text-base transition cursor-pointer">
+              Выбрать тему / Словарь
+            </button>
+          </div>
+        </section>
+      `;
+    }
+
+    function render() {
+      const app = document.getElementById("app");
+      let view = "";
+      if (state.screen === "start") {
+        view = renderStartScreen();
+      } else if (state.screen === "quiz") {
+        view = renderQuizScreen();
+      } else {
+        view = renderResultScreen();
+      }
+      app.innerHTML = view + renderGlossaryOverlay();
+    }
+
+    render();
+  </script>
+</body>
+</html>
